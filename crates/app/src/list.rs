@@ -1369,11 +1369,42 @@ pub fn show(
         (idx < rows.len()).then_some(idx)
     };
     let mods = click_modifiers(ui);
-    if let Some(on_screen) = resp.interact_pointer_pos()
+    // MDM Pad (a touch screen, no right button): a row held still opens its menu, as a
+    // right-click does; the tap its release makes then picks nothing more.
+    // The menu opens when the finger lifts, so the lift doesn't tap the menu it opened.
+    let hold_key = resp.id.with("held-at");
+    if crate::app::phone::pad()
+        && crate::app::phone::held_long(ui, &resp)
+        && let Some(p) = resp.interact_pointer_pos()
+    {
+        ui.data_mut(|d| d.insert_temp(hold_key, p));
+    }
+    // The lift itself is left to pass first (a menu drawn in the frame of a release takes it as
+    // a choice of the item under the finger): the menu opens the frame after.
+    let (released, down) = ui.input(|i| (i.pointer.any_released(), i.pointer.any_down()));
+    let open_key = resp.id.with("held-open");
+    let hold_at = if !released && !down {
+        ui.data_mut(|d| d.remove_temp::<Pos2>(open_key))
+    } else {
+        None
+    };
+    let after_hold = released
+        && ui.data_mut(|d| {
+            let at = d.remove_temp::<Pos2>(hold_key);
+            if let Some(p) = at {
+                d.insert_temp(open_key, p);
+            }
+            at.is_some()
+        });
+    if after_hold {
+        ui.ctx().request_repaint();
+    }
+    let held = hold_at.is_some();
+    if let Some(on_screen) = hold_at.or_else(|| resp.interact_pointer_pos())
         && let pos = english(on_screen)
         && body.contains(pos)
     {
-        if resp.clicked() {
+        if resp.clicked() && !after_hold {
             // Windows: Ctrl+click puts a row in or out, Shift+click selects from the anchor,
             // Ctrl+Shift+click adds that range; a click on blank space clears (not with Ctrl).
             out.pick = match (row_at(pos), mods.command, mods.shift) {
@@ -1387,7 +1418,7 @@ pub fn show(
         if resp.double_clicked() {
             out.double_clicked = row_at(pos);
         }
-        if resp.secondary_clicked() {
+        if resp.secondary_clicked() || held {
             // A right-click inside the selection keeps it (the menu acts on all of it); outside,
             // the row alone is selected; on blank space the selection is cleared. The menu opens
             // at the pointer (IDM opens the blank-space one at the list's centre; user decision).

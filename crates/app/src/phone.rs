@@ -518,9 +518,26 @@ pub fn active(ctx: &egui::Context) -> bool {
 
 /// `MDM_PHONE` is set (the phone's layout looked at on a desktop): read once, as it is asked
 /// by every window on every frame.
+/// MDM Pad (the `pad` build, or `MDM_PAD` on a desktop to look at it): the tablet edition,
+/// whose Downloads page is the desktop's main window, everything else the touch layout's.
+pub(crate) fn pad() -> bool {
+    static PAD: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *PAD.get_or_init(|| cfg!(feature = "pad") || std::env::var_os("MDM_PAD").is_some())
+}
+
+/// How much larger MDM Pad draws the desktop's window than a computer does: its rows and
+/// buttons big enough for a finger, while a tablet still shows the columns.
+fn pad_zoom(page: egui::Rect) -> f32 {
+    // As large as the room keeps the desktop's own width (about 960 points: its toolbar and the
+    // list's main columns) on the screen: 1.3 on a 10-inch tablet held sideways, less upright.
+    (page.width() / 960.0).clamp(1.0, 1.3)
+}
+
 fn preview() -> bool {
     static PREVIEW: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *PREVIEW.get_or_init(|| std::env::var_os("MDM_PHONE").is_some())
+    *PREVIEW.get_or_init(|| {
+        std::env::var_os("MDM_PHONE").is_some() || std::env::var_os("MDM_PAD").is_some()
+    })
 }
 
 fn colors() -> &'static crate::palette::Palette {
@@ -986,6 +1003,17 @@ impl App {
                 self.phone_home(ui, page, &mut chosen);
                 false
             }
+            // MDM Pad: the desktop's main window as the page, drawn larger for fingers.
+            Tab::Downloads if pad() => {
+                zoomed(
+                    ui,
+                    egui::Id::unique("pad-desktop"),
+                    page,
+                    pad_zoom(page),
+                    |ui, _| self.paint_desktop(ui),
+                );
+                false
+            }
             Tab::Downloads => self.phone_downloads(ui, page, false, &mut chosen),
             // The queues as cards, each with its own page (phonesystem.rs).
             Tab::Queues => {
@@ -1035,8 +1063,10 @@ impl App {
         }
 
         // A row's menu, the "more" menu, a chip's: the desktop's entries, in a sheet from the
-        // bottom with rows a finger can hit ([`menu_sheet`]).
-        if let Some((kind, _, serial)) = self.popup {
+        // bottom with rows a finger can hit ([`menu_sheet`]). MDM Pad's Downloads page is the
+        // desktop's window, which draws its own menus where they were opened.
+        let desktop_menus = pad() && tab == Tab::Downloads;
+        if !desktop_menus && let Some((kind, _, serial)) = self.popup {
             // Closing, it slides down for a moment (taking no touches); what was chosen runs
             // at once.
             let leave_key = egui::Id::unique(("phone-menu-leave", serial));

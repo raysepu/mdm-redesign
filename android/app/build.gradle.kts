@@ -122,6 +122,9 @@ data class Edition(val cargoFeatures: List<String>, val bundledYtDlp: Boolean)
 val editions = mapOf(
     "full" to Edition(cargoFeatures = emptyList(), bundledYtDlp = false),
     "play" to Edition(cargoFeatures = listOf("play"), bundledYtDlp = true),
+    // MDM Pad: the full edition for tablets, the desktop's main window as its Downloads page;
+    // its own app (com.misterdownloadmanager.android.pad), beside the phone's.
+    "pad" to Edition(cargoFeatures = listOf("pad"), bundledYtDlp = false),
 )
 
 android {
@@ -142,7 +145,10 @@ android {
     flavorDimensions += "edition"
     productFlavors {
         editions.keys.forEach { name ->
-            create(name) { dimension = "edition" }
+            create(name) {
+                dimension = "edition"
+                if (name == "pad") applicationIdSuffix = ".pad"
+            }
         }
     }
 

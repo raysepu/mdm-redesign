@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- MDM Pad, the tablet edition (build.gradle.kts's `pad`). -->
+    <string name="app_name" translatable="false">MDM Pad</string>
+</resources>

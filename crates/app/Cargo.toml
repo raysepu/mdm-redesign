@@ -29,6 +29,9 @@ android-core = []
 # The Android app's Google Play edition (edition.rs): no YouTube, no yt-dlp, no self-updating.
 # Its Gradle build turns it on for the `play` flavor; every other build is the full edition.
 play = []
+# MDM Pad, the tablet edition (phone.rs `pad`): the Downloads page is the desktop's main
+# window. android/app's `pad` flavor turns it on.
+pad = []
 
 [dependencies]
 base64.workspace = true

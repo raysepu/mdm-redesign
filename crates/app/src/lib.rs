@@ -752,12 +752,16 @@ fn app() -> eframe::Result {
     // MDM_PHONE=1 (phone.rs): a phone's screen (a Pixel's 412 × 892 points), to look at the
     // phone's layout on a desktop; MDM_PHONE=360, a phone that many points wide.
     let phone_var = std::env::var("MDM_PHONE").ok();
-    let phone = phone_var.is_some();
+    // MDM_PAD=1: MDM Pad's layout, on a tablet's landscape screen (1280 × 800 points).
+    let pad_var = std::env::var_os("MDM_PAD").is_some();
+    let phone = phone_var.is_some() || pad_var;
     let phone_w = phone_var
         .and_then(|v| v.parse::<f32>().ok())
         .filter(|w| (320.0..600.0).contains(w))
         .unwrap_or(412.0);
-    let (size, min) = if phone {
+    let (size, min) = if pad_var {
+        ([1280.0 * z, 800.0 * z], [600.0 * z, 480.0 * z])
+    } else if phone {
         ([phone_w * z, 892.0 * z], [320.0 * z, 480.0 * z])
     } else {
         (size, [600.0 * z, 300.0 * z])

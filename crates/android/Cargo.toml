@@ -16,6 +16,8 @@ crate-type = ["cdylib"]
 # The Google Play edition (mdm-app's `play`, crates/app/src/edition.rs): android/app's `play`
 # flavor builds it so.
 play = ["mdm-app/play"]
+# MDM Pad, the tablet edition: android/app's `pad` flavor.
+pad = ["mdm-app/pad"]
 
 # Built for Android only; on other systems the crate is empty.
 [target.'cfg(target_os = "android")'.dependencies]

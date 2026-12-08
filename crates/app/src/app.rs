@@ -15108,10 +15108,17 @@ impl App {
     }
 
     fn paint(&mut self, ui: &mut Ui) {
-        // A phone's screen: its own layout (phone.rs).
+        // A phone's screen: its own layout (phone.rs). MDM Pad draws its Downloads page with
+        // the desktop's main window inside that layout ([`Self::paint_desktop`]).
         if phone::active(ui.ctx()) {
             return self.paint_phone(ui);
         }
+        self.paint_desktop(ui);
+    }
+
+    /// The desktop's main window: the menu bar, the toolbar, the categories and the list. On a
+    /// computer the whole window; in MDM Pad the Downloads page beside the navigation rail.
+    pub(super) fn paint_desktop(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         let full = ui.max_rect();
         // The client area, laid out from the right in a right-to-left interface (winui).
