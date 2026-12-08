@@ -694,6 +694,9 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         pageHolder.removeAllViews()
         val w = t.view(this)
         (w.parent as? ViewGroup)?.removeView(w)
+        // Test build: the page drawn by the CPU, not through the GPU's compositing (a black page
+        // on some phones' WebView).
+        w.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
         pageHolder.addView(w, k.frameMatch())
         w.setOnScrollChangeListener { _, _, y, _, oldY -> pageScrolled(y - oldY, y) }
         w.setOnTouchListener { v, e -> pulled(v as WebView, e); false }
