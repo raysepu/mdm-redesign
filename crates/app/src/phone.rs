@@ -1174,20 +1174,47 @@ impl App {
                 } else {
                     self.summary_card(ui, summary_at, queues)
                 };
+                // No chips on an empty list (the first start's guide): nothing to filter yet.
+                let no_chips = !queues && !self.has_downloads();
                 let chips = egui::Rect::from_min_size(
                     pos2(page.min.x, summary_at.min.y + summary_h + 4.0),
-                    egui::vec2(page.width(), crate::phonekit::dp::TOUCH),
+                    egui::vec2(
+                        page.width(),
+                        if no_chips {
+                            0.0
+                        } else {
+                            crate::phonekit::dp::TOUCH
+                        },
+                    ),
                 );
                 let card = egui::Rect::from_min_max(pos2(page.min.x, chips.max.y + 4.0), page.max);
                 if let Some(c) = summary_cmd {
                     *chosen = Some((c, None));
                 }
-                if let Some(view) = self.chips(ui, chips, queues) {
+                if !no_chips && let Some(view) = self.chips(ui, chips, queues) {
                     self.view = view;
                 }
 
-                // The list.
-                let (ids, rows) = self.list_rows();
+                // The list. Every download (the All chip, no search): in sections, what is
+                // running first, then what needs a tap, what waits, and what is done, each in
+                // the list's own order (a stable sort), so what moves is in view at the top.
+                let (mut ids, rows) = self.list_rows();
+                let mut shown: Vec<PhoneRow> = ids
+                    .iter()
+                    .zip(&rows)
+                    .map(|(id, row)| match self.items.iter().find(|i| i.id == *id) {
+                        Some(item) => PhoneRow::of(item, row),
+                        None => PhoneRow::bare(row),
+                    })
+                    .collect();
+                let sections = self.view == View::All && !searching;
+                if sections {
+                    let mut order: Vec<usize> = (0..ids.len()).collect();
+                    order.sort_by_key(|&i| Section::of(&shown[i]));
+                    ids = order.iter().map(|&i| ids[i]).collect();
+                    let mut taken: Vec<Option<PhoneRow>> = shown.into_iter().map(Some).collect();
+                    shown = order.iter().filter_map(|&i| taken[i].take()).collect();
+                }
                 self.selection.retain(&ids);
                 // Selection mode (a long press starts it), as Android's lists have it; out of it nothing
                 // stays picked: a tap opens, and the commands act on what they name.
@@ -1205,19 +1232,11 @@ impl App {
                     self.list.scroll = 0.0;
                     self.list_view = self.view;
                 }
-                let shown: Vec<PhoneRow> = ids
-                    .iter()
-                    .zip(&rows)
-                    .map(|(id, row)| match self.items.iter().find(|i| i.id == *id) {
-                        Some(item) => PhoneRow::of(item, row),
-                        None => PhoneRow::bare(row),
-                    })
-                    .collect();
                 // The list on the page's own surface, full width, as Material's lists are.
                 let inner = winui::rect(card);
                 let mut list = ui.new_child(egui::UiBuilder::new().max_rect(inner));
                 list.set_clip_rect(inner.intersect(ui.clip_rect()));
-                let touch = phone_list(&mut list, &shown, &selected, picking);
+                let touch = phone_list(&mut list, &shown, &selected, picking, sections);
                 if let Some((i, held)) = touch.tapped {
                     if picking {
                         // A tap (or a long press) adds the row or takes it away.
@@ -1308,22 +1327,16 @@ impl App {
                         set_name_filter(&mut self.list, "");
                     }
                 } else if ids.is_empty() && !filtered && !self.has_downloads() {
-                    // The first start's empty list: what goes here, and the one next step.
-                    if crate::phonekit::empty_state(
-                        ui,
-                        inner,
-                        Ico::Download,
-                        crate::i18n::t("No downloads yet"),
-                        // i18n: the phone's empty list, under "No downloads yet"
-                        crate::i18n::t(
-                            "Share a link to Mister Download Manager from any app, or copy it and tap Add link.",
-                        ),
-                        // The FAB is Add link: the empty list offers the other way in (N1).
-                        // i18n: the phone's empty list: a button that opens the app's browser
-                        Some(crate::i18n::t("Open the browser")),
-                    ) && !open_browser(None, BrowserEntry::Section)
-                    {
-                        set_tab(&ctx, Tab::Browser);
+                    // The first start's empty list: the three ways a download begins, each a
+                    // card that says how and (where it can) does it.
+                    match add_guide(ui, inner) {
+                        Some(GuideStep::Paste) => *chosen = Some((Cmd::AddUrl, None)),
+                        Some(GuideStep::Browser) => {
+                            if !open_browser(None, BrowserEntry::Section) {
+                                set_tab(&ctx, Tab::Browser);
+                            }
+                        }
+                        Some(GuideStep::Share) | None => {}
                     }
                 } else if ids.is_empty()
                     && let Some(cmd) = self.empty_state(ui, inner)
@@ -2283,6 +2296,11 @@ impl App {
                 (crate::i18n::mark("Failed"), View::Failed),
             ] {
                 let n = count(v);
+                // A state with nothing in it has no chip (the strip stays short enough to see
+                // whole), unless it is the one chosen.
+                if n == 0 && self.view != v {
+                    continue;
+                }
                 chips.push((
                     format!(
                         "{} ({})",
@@ -3058,6 +3076,45 @@ struct ListTouch {
     action: Option<(usize, RowState)>,
 }
 
+/// The part of the list a row is drawn in when the list shows every download ([`phone_list`]'s
+/// sections): what needs the user first, then what is still to come, then what is done.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Section {
+    /// Running now.
+    Active,
+    /// Failed, or waiting for a sign-in: each one asks for a tap.
+    Attention,
+    /// Paused, or waiting for its turn.
+    Waiting,
+    /// Complete.
+    Done,
+}
+
+impl Section {
+    fn of(row: &PhoneRow) -> Self {
+        match row.state {
+            RowState::Running => Section::Active,
+            RowState::Failed | RowState::SignIn => Section::Attention,
+            _ if row.damaged => Section::Attention,
+            RowState::Stopped => Section::Waiting,
+            RowState::Done => Section::Done,
+        }
+    }
+
+    fn title(self) -> &'static str {
+        match self {
+            // i18n: the phone's list, a section's heading: the downloads running now
+            Section::Active => crate::i18n::t("Downloading now"),
+            // i18n: the phone's list, a section's heading: failed downloads, each waiting for a tap
+            Section::Attention => crate::i18n::t("Needs attention"),
+            // i18n: the phone's list, a section's heading: paused downloads and those waiting for their turn
+            Section::Waiting => crate::i18n::t("Paused and waiting"),
+            // i18n: the phone's list, a section's heading: the finished downloads
+            Section::Done => crate::i18n::t("Finished"),
+        }
+    }
+}
+
 /// What a row's own button does ([`phone_list`]).
 #[derive(Clone, Copy, PartialEq)]
 enum RowState {
@@ -3177,6 +3234,11 @@ struct PhoneRow {
     progress: Option<f32>,
     /// Its line: what it is doing and its figures; the reason when it failed.
     meta: String,
+    /// While it runs, a second, quieter line: its speed and its time left (the figures that
+    /// change every second apart from how far it is), so neither line wraps mid-figure.
+    meta2: String,
+    /// How far it is, as a percentage, at the end of its bar (running or paused, the size known).
+    percent: Option<String>,
     state: RowState,
     /// Finished, but its archive's test found it damaged: said in the error colour, as a
     /// failure is (it isn't shown as a success).
@@ -3263,6 +3325,7 @@ impl PhoneRow {
         };
         let stage = stage_of(it);
         let mut parts: Vec<String> = Vec::new();
+        let mut second: Vec<String> = Vec::new();
         match state {
             RowState::Running if stage.is_some() => {
                 parts.push(stage.map(|s| s.label().to_owned()).unwrap_or_default());
@@ -3285,15 +3348,18 @@ impl PhoneRow {
                     size.as_deref()
                         .map_or_else(|| crate::i18n::isolate(&done), of_size),
                 );
-                // Short (no decimals): with the time left it fits a phone's line (M4).
+                // Short (no decimals), on the second line with the time left (M4).
                 if !row.cells[list::RATE].is_empty() {
-                    parts.push(crate::i18n::isolate(&phone_rate(it.rate())));
+                    second.push(crate::i18n::isolate(&phone_rate(it.rate())));
                 }
                 // Its time left, short ("1 h 6 min"), as the card and its page say it.
                 if !row.cells[4].is_empty()
                     && let Some(left) = it.seconds_left()
                 {
-                    parts.push(model::phone_time(left));
+                    second.push(crate::i18n::fmt(
+                        crate::i18n::t("{time} left"),
+                        &[("time", &model::phone_time(left))],
+                    ));
                 }
                 // Its server can't resume (no ranges): an interruption starts it over (M17).
                 if it.resumable == Some(false) {
@@ -3310,9 +3376,6 @@ impl PhoneRow {
                 } else {
                     crate::i18n::t(row.status_group).to_owned()
                 });
-                if let Some(f) = it.list_fraction() {
-                    parts.push(crate::i18n::percent(f, 0));
-                }
                 parts.push(
                     size.as_deref()
                         .map_or_else(|| crate::i18n::isolate(&done), of_size),
@@ -3336,13 +3399,22 @@ impl PhoneRow {
                 }
             }
         }
+        let progress = (state != RowState::Done)
+            .then(|| row.progress.map(|f| f.clamp(0.0, 1.0) as f32))
+            .flatten();
+        let percent = match state {
+            RowState::Running if stage.is_none() => progress,
+            RowState::Stopped => progress.or_else(|| it.list_fraction().map(|f| f as f32)),
+            _ => None,
+        }
+        .map(|f| crate::i18n::percent(f as f64, 0));
         PhoneRow {
             name: crate::i18n::isolate(&it.file_name),
             tile,
             tile_ink,
-            progress: (state != RowState::Done)
-                .then(|| row.progress.map(|f| f.clamp(0.0, 1.0) as f32))
-                .flatten(),
+            progress,
+            meta2: second.join(" · "),
+            percent,
             meta: parts
                 .into_iter()
                 .filter(|s| !s.trim().is_empty())
@@ -3362,6 +3434,8 @@ impl PhoneRow {
             tile_ink: crate::phonekit::tones().on_surface_variant,
             progress: None,
             meta: row.cells[list::STATUS].clone(),
+            meta2: String::new(),
+            percent: None,
             state: RowState::Done,
             damaged: false,
             stage: None,
@@ -3398,11 +3472,24 @@ fn picking_id() -> egui::Id {
 /// at its end its own button (Pause, Resume, or its folder; [`RowState`]). In selection mode
 /// (`picking`) a check circle takes the tile's place and the picked rows are tinted. Room is
 /// left under the last row for Add link.
-fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) -> ListTouch {
+fn phone_list(
+    ui: &mut Ui,
+    rows: &[PhoneRow],
+    selected: &[bool],
+    picking: bool,
+    sections: bool,
+) -> ListTouch {
     use crate::phonekit::{self as kit, Type};
     let t = kit::tones();
     let mut touch = ListTouch::default();
     let width = ui.max_rect().width();
+    // How many each section holds, for its heading.
+    let mut counts = std::collections::BTreeMap::<Section, u64>::new();
+    if sections {
+        for row in rows {
+            *counts.entry(Section::of(row)).or_default() += 1;
+        }
+    }
     let out = crate::phonekit::scroll(
         ui,
         egui::Id::unique("phone-list"),
@@ -3411,11 +3498,64 @@ fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) 
             .auto_shrink([false, false]),
         |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
+            let mut last: Option<Section> = None;
             for (i, row) in rows.iter().enumerate() {
+                // A section's heading where its rows begin (the list of every download): its
+                // name in the accent and how many it holds, as Android's grouped lists have.
+                if sections {
+                    let sec = Section::of(row);
+                    if last != Some(sec) {
+                        let top_gap = if last.is_some() { 12.0 } else { 4.0 };
+                        let (head, _) = ui.allocate_exact_size(
+                            egui::vec2(width, top_gap + 32.0),
+                            egui::Sense::hover(),
+                        );
+                        if last.is_some() {
+                            ui.painter().hline(
+                                head.x_range().shrink(16.0),
+                                head.min.y + top_gap / 2.0,
+                                egui::Stroke::new(1.0, t.outline_variant),
+                            );
+                        }
+                        let ink = if sec == Section::Attention {
+                            t.error
+                        } else {
+                            t.primary
+                        };
+                        let title = kit::label_galley(
+                            ui,
+                            sec.title(),
+                            Type::TitleSmall.font(),
+                            ink,
+                            width - 96.0,
+                        );
+                        let ty = head.max.y - 6.0 - title.size().y;
+                        let tw = title.size().x;
+                        let tx = kit::start_x(head, 16.0);
+                        kit::draw_from_start(ui, title, tx, ty);
+                        let n = counts.get(&sec).copied().unwrap_or(0);
+                        let ng = kit::label_galley(
+                            ui,
+                            &crate::i18n::integer(n),
+                            Type::LabelMedium.font(),
+                            t.on_surface_variant,
+                            60.0,
+                        );
+                        // The count in a small pill after the heading.
+                        let pill_w = ng.size().x + 12.0;
+                        let px = kit::start_x(head, 16.0 + tw + 8.0);
+                        let pill = kit::from_start(px, ty + 1.0, pill_w, 18.0);
+                        ui.painter().rect_filled(pill, 9.0, t.container_high);
+                        let ngs = ng.size();
+                        ui.painter()
+                            .galley(pill.center() - ngs / 2.0, ng, t.on_surface_variant);
+                        last = Some(sec);
+                    }
+                }
                 // Laid out first: the row is as tall as its name (two lines at most), its bar and
-                // its line need, at least Material's two-line row.
-                let text_x = 16.0 + 40.0 + 16.0;
-                let text_w = (width - text_x - 4.0 - TOUCH - 4.0).max(60.0);
+                // its lines need, at least Material's two-line row.
+                let text_x = 16.0 + 44.0 + 16.0;
+                let text_w = (width - text_x - 8.0 - TOUCH - 4.0).max(60.0);
                 let name = kit::layout(
                     ui,
                     &row.name,
@@ -3437,16 +3577,41 @@ fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) 
                     Type::BodyMedium.font(),
                     meta_ink,
                     text_w,
-                    // Its figures wrap rather than being cut (the speed, the time left), more
-                    // lines at a large font size.
+                    // Its figures wrap rather than being cut, more lines at a large font size.
                     if kit::text_scale() > 1.3 { 4 } else { 2 },
                 );
+                let meta2 = (!row.meta2.is_empty()).then(|| {
+                    kit::layout(
+                        ui,
+                        &row.meta2,
+                        Type::BodySmall.font(),
+                        t.text_tertiary,
+                        text_w,
+                        if kit::text_scale() > 1.3 { 3 } else { 1 },
+                    )
+                });
                 let bar = row.stage.is_some()
                     || (row.progress.is_some()
                         && matches!(row.state, RowState::Running | RowState::Stopped));
+                // The percentage at the bar's end, in the bar's ink.
+                let pct = row.percent.as_deref().filter(|_| bar).map(|p| {
+                    kit::label_galley(
+                        ui,
+                        p,
+                        Type::LabelMedium.font(),
+                        if row.state == RowState::Running {
+                            t.primary
+                        } else {
+                            t.on_surface_variant
+                        },
+                        60.0,
+                    )
+                });
+                let pct_w = pct.as_ref().map_or(0.0, |g| g.size().x + 8.0);
                 let (nh, mh) = (name.size().y, meta.size().y);
-                let h =
-                    (12.0 + nh + if bar { 12.0 } else { 4.0 } + mh + 12.0).max(kit::dp::ROW_TWO);
+                let m2h = meta2.as_ref().map_or(0.0, |g| g.size().y + 2.0);
+                let bar_h = if bar { 6.0 + 4.0 + 8.0 } else { 4.0 };
+                let h = (14.0 + nh + bar_h + mh + m2h + 14.0).max(kit::dp::ROW_TWO + 8.0);
                 let (screen, r) =
                     ui.allocate_exact_size(egui::vec2(width, h), egui::Sense::click());
                 let picked = picking && selected.get(i).copied().unwrap_or(false);
@@ -3454,10 +3619,11 @@ fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) 
                     ui.painter().rect_filled(screen, 0.0, t.secondary_container);
                 }
                 kit::pressed(ui, screen, &r, 0.0, t.on_surface);
-                // The type's tile (or, while picking, the check circle) at the start.
+                // The type's tile (or, while picking, the check circle) at the start: tinted in
+                // its kind's colour, so a list of videos, music and archives reads at a glance.
                 let tile_c = pos2(
-                    kit::start_x(screen, 16.0 + 20.0),
-                    screen.min.y + 12.0 + 20.0,
+                    kit::start_x(screen, 16.0 + 22.0),
+                    screen.min.y + 14.0 + 22.0,
                 );
                 if picking {
                     check_circle(
@@ -3467,37 +3633,46 @@ fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) 
                         picked,
                     );
                 } else {
-                    let tr = egui::Rect::from_center_size(tile_c, egui::vec2(40.0, 40.0));
-                    ui.painter().rect_filled(tr, 10.0, t.container_high);
+                    let tr = egui::Rect::from_center_size(tile_c, egui::vec2(44.0, 44.0));
                     if failed {
+                        ui.painter().rect_filled(tr, 12.0, t.error_container);
                         icon(ui.painter(), tr.center(), 22.0, Ico::Error, t.error, 1.8);
-                    } else if row.tile.is_empty() {
-                        icon(
-                            ui.painter(),
-                            tr.center(),
-                            22.0,
-                            Ico::File,
-                            row.tile_ink,
-                            1.8,
-                        );
                     } else {
-                        let g = kit::label_galley(
-                            ui,
-                            &row.tile,
-                            Type::LabelSmall.font_capped(1.3),
-                            row.tile_ink,
-                            38.0,
-                        );
-                        let gs = g.size();
-                        ui.painter().galley(tr.center() - gs / 2.0, g, row.tile_ink);
+                        let tint = if row.tile_ink == t.on_surface_variant {
+                            t.container_high
+                        } else {
+                            tint(t.surface, row.tile_ink, 0.16)
+                        };
+                        ui.painter().rect_filled(tr, 12.0, tint);
+                        if row.tile.is_empty() {
+                            icon(
+                                ui.painter(),
+                                tr.center(),
+                                22.0,
+                                Ico::File,
+                                row.tile_ink,
+                                1.8,
+                            );
+                        } else {
+                            let g = kit::label_galley(
+                                ui,
+                                &row.tile,
+                                Type::LabelMedium.font_capped(1.3),
+                                row.tile_ink,
+                                42.0,
+                            );
+                            let gs = g.size();
+                            ui.painter().galley(tr.center() - gs / 2.0, g, row.tile_ink);
+                        }
                     }
                 }
                 let x = kit::start_x(screen, text_x);
-                let mut y = screen.min.y + 12.0;
+                let mut y = screen.min.y + 14.0;
                 kit::draw_from_start(ui, name, x, y);
                 y += nh;
                 if bar {
-                    let b = kit::from_start(x, y + 6.0, text_w, 4.0);
+                    let bw = text_w - pct_w;
+                    let b = kit::from_start(x, y + 6.0, bw, 6.0);
                     match (row.stage, row.progress) {
                         // Nothing measured yet: the bar moves without a measure.
                         (Some(_), _) | (None, None) => {
@@ -3513,11 +3688,26 @@ fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) 
                             kit::progress(ui, b, shown, fill, t.progress_track);
                         }
                     }
-                    y += 12.0;
+                    if let Some(g) = pct {
+                        // At the end of the text's room, after the bar.
+                        let gs = g.size();
+                        let room = kit::from_start(x, b.min.y, text_w, b.height());
+                        let gx = if kit::rtl() {
+                            room.min.x
+                        } else {
+                            room.max.x - gs.x
+                        };
+                        ui.painter()
+                            .galley(pos2(gx, b.center().y - gs.y / 2.0), g, t.primary);
+                    }
+                    y += bar_h;
                 } else {
                     y += 4.0;
                 }
                 kit::draw_from_start(ui, meta, x, y);
+                if let Some(g) = meta2 {
+                    kit::draw_from_start(ui, g, x, y + mh + 2.0);
+                }
                 // Its own button at its end (not while picking), a 48 dp target.
                 let mut on_button = false;
                 if !picking {
@@ -3559,6 +3749,181 @@ fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) 
     touch
 }
 
+/// A card of the empty list's guide ([`add_guide`]).
+#[derive(Clone, Copy, PartialEq)]
+enum GuideStep {
+    /// Copy a link, then Add link (the button at the bottom does it too).
+    Paste,
+    /// Share a link from another app: said, not done (it starts in that app).
+    Share,
+    /// Find the file in the app's own browser.
+    Browser,
+}
+
+/// The empty list on the first start: a heading, then the three ways a download begins as
+/// cards (an icon in a soft circle, what to do, and how), the ones that can be done from here
+/// tappable. The step tapped, if any.
+fn add_guide(ui: &mut Ui, rect: egui::Rect) -> Option<GuideStep> {
+    use crate::phonekit::{self as kit, Type};
+    let t = kit::tones();
+    let w = (rect.width() - 2.0 * 16.0).min(560.0);
+    let x0 = rect.center().x - w / 2.0;
+    let steps = [
+        (
+            GuideStep::Paste,
+            Ico::Link,
+            // i18n: the phone's empty list, a guide card's title: the first way to add a download
+            crate::i18n::t("Paste a link"),
+            // i18n: the phone's empty list, under "Paste a link"
+            crate::i18n::t(
+                "Copy a file's address anywhere, then tap Add link. The address is pasted for you.",
+            ),
+        ),
+        (
+            GuideStep::Share,
+            Ico::Share,
+            // i18n: the phone's empty list, a guide card's title: the second way to add a download
+            crate::i18n::t("Share from another app"),
+            // i18n: the phone's empty list, under "Share from another app"
+            crate::i18n::t(
+                "In your browser, YouTube or any app, tap Share and choose Mister Download Manager.",
+            ),
+        ),
+        (
+            GuideStep::Browser,
+            Ico::Globe,
+            // i18n: the phone's empty list, a guide card's title: the third way to add a download
+            crate::i18n::t("Browse and download"),
+            // i18n: the phone's empty list, under "Browse and download"
+            crate::i18n::t(
+                "Open the built-in browser: the files and videos on a page are offered to download.",
+            ),
+        ),
+    ];
+    let text_w = w - 16.0 - 40.0 - 16.0 - 16.0;
+    // Laid out first, to centre the whole guide in the room.
+    // i18n: the phone's empty list: the guide's heading
+    let head = kit::layout(
+        ui,
+        crate::i18n::t("Start your first download"),
+        Type::TitleLarge.font(),
+        t.on_surface,
+        w,
+        2,
+    );
+    // i18n: the phone's empty list: under the guide's heading
+    let sub = kit::layout(
+        ui,
+        crate::i18n::t("There are three ways to add one:"),
+        Type::BodyMedium.font(),
+        t.on_surface_variant,
+        w,
+        2,
+    );
+    let cards: Vec<_> = steps
+        .iter()
+        .map(|(_, _, title, body)| {
+            (
+                kit::layout(ui, title, Type::TitleSmall.font(), t.on_surface, text_w, 2),
+                kit::layout(
+                    ui,
+                    body,
+                    Type::BodyMedium.font(),
+                    t.on_surface_variant,
+                    text_w,
+                    4,
+                ),
+            )
+        })
+        .collect();
+    let card_h = |c: &(std::sync::Arc<egui::Galley>, std::sync::Arc<egui::Galley>)| {
+        (16.0 + c.0.size().y + 4.0 + c.1.size().y + 16.0).max(72.0)
+    };
+    let total = head.size().y
+        + 4.0
+        + sub.size().y
+        + 16.0
+        + cards.iter().map(card_h).sum::<f32>()
+        + 10.0 * (cards.len() - 1) as f32;
+    let mut y = (rect.center().y - total / 2.0 - 24.0).max(rect.min.y + 16.0);
+    let start = kit::start_x(
+        egui::Rect::from_min_size(pos2(x0, 0.0), egui::vec2(w, 0.0)),
+        0.0,
+    );
+    let hh = head.size().y;
+    kit::draw_from_start(ui, head, start, y);
+    y += hh + 4.0;
+    let sh = sub.size().y;
+    kit::draw_from_start(ui, sub, start, y);
+    y += sh + 16.0;
+    let mut tapped = None;
+    for ((step, ico, title, body), (tg, bg)) in steps.iter().zip(cards) {
+        let h = card_h(&(tg.clone(), bg.clone()));
+        let card = egui::Rect::from_min_size(pos2(x0, y), egui::vec2(w, h));
+        let active = *step != GuideStep::Share;
+        let r = ui.interact(
+            card,
+            egui::Id::unique(("phone-guide", *step as u8)),
+            if active {
+                egui::Sense::click()
+            } else {
+                egui::Sense::hover()
+            },
+        );
+        ui.painter().rect_filled(card, 16.0, t.container_low);
+        ui.painter().rect_stroke(
+            card,
+            16.0,
+            egui::Stroke::new(1.0, t.outline_variant),
+            egui::StrokeKind::Inside,
+        );
+        if active {
+            kit::pressed(ui, card, &r, 16.0, t.on_surface);
+        }
+        let ic = pos2(kit::start_x(card, 16.0 + 20.0), card.min.y + 16.0 + 20.0);
+        ui.painter().circle_filled(ic, 20.0, t.primary_container);
+        icon(ui.painter(), ic, 20.0, *ico, t.on_primary_container, 1.8);
+        let tx = kit::start_x(card, 16.0 + 40.0 + 16.0);
+        let th = tg.size().y;
+        kit::draw_from_start(ui, tg, tx, card.min.y + 16.0);
+        kit::draw_from_start(ui, bg, tx, card.min.y + 16.0 + th + 4.0);
+        if active {
+            let cc = pos2(kit::end_x(card, 16.0 + 8.0), ic.y);
+            icon(
+                ui.painter(),
+                cc,
+                16.0,
+                Ico::Chevron,
+                t.on_surface_variant,
+                1.6,
+            );
+        }
+        winui::expose(
+            &r,
+            egui::Role::Button,
+            &format!("{title}. {body}"),
+            active,
+            None,
+        );
+        if active && r.clicked() {
+            kit::haptic();
+            tapped = Some(*step);
+        }
+        y += h + 10.0;
+    }
+    tapped
+}
+
+/// `ink` laid over `base` at `share` (0 to 1): a tile's soft fill in its kind's colour.
+fn tint(base: egui::Color32, ink: egui::Color32, share: f32) -> egui::Color32 {
+    let m = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * share).round() as u8;
+    egui::Color32::from_rgb(
+        m(base.r(), ink.r()),
+        m(base.g(), ink.g()),
+        m(base.b(), ink.b()),
+    )
+}
+
 /// The colour a file's type is written in on its tile, by its kind (its category).
 pub(crate) fn kind_ink(name: &str) -> egui::Color32 {
     let c = colors();
@@ -3578,14 +3943,21 @@ pub(crate) fn kind_ink(name: &str) -> egui::Color32 {
 /// items have (the row's bar and text say its state; red stays for the failure's own words).
 fn row_button(ui: &Ui, screen: egui::Rect, state: RowState, name: &str, r: &egui::Response) {
     let c = screen.center();
+    let t = crate::phonekit::tones();
+    // A filled circle, so the row's one action reads as a button: Resume in the accent (what
+    // goes on), Pause and the folder quieter, Retry in the error's own soft colour.
+    let (fill, ink) = match state {
+        RowState::Running => (t.secondary_container, t.on_secondary_container),
+        RowState::Stopped => (t.primary, t.on_primary),
+        RowState::Done => (t.container_high, t.on_surface_variant),
+        RowState::Failed | RowState::SignIn => (t.error_container, t.on_error_container),
+    };
+    ui.painter().circle_filled(c, 20.0, fill);
     if r.is_pointer_button_down_on() {
-        ui.painter().circle_filled(
-            c,
-            20.0,
-            crate::phonekit::state_layer(crate::phonekit::tones().on_surface),
-        );
+        ui.painter()
+            .circle_filled(c, 20.0, crate::phonekit::state_layer(ink));
     }
-    let (ico, ink, label) = match state {
+    let (ico, ico_ink, label) = match state {
         RowState::Running => (
             Ico::Pause,
             crate::phonekit::tones().on_surface_variant,
@@ -3616,7 +3988,8 @@ fn row_button(ui: &Ui, screen: egui::Rect, state: RowState, name: &str, r: &egui
             crate::i18n::t("Retry {name}"),
         ),
     };
-    icon(ui.painter(), c, 22.0, ico, ink, 1.8);
+    let _ = ico_ink;
+    icon(ui.painter(), c, 20.0, ico, ink, 1.9);
     winui::expose(
         r,
         egui::Role::Button,

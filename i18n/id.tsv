@@ -10696,3 +10696,97 @@ unit	{n} MB/sec	{n} MB/dtk
 #. the phone's empty Unfinished filter: under its title
 #, machine
 	Paused and waiting downloads show here.	Unduhan yang dijeda dan menunggu ditampilkan di sini.
+
+# Phone downloads redesign and phone texts (raysepu/mdm-redesign).
+#, machine
+	Downloading now	Sedang diunduh
+#, machine
+	Needs attention	Perlu perhatian
+#, machine
+	Paused and waiting	Dijeda & menunggu
+#, machine
+	{time} left	sisa {time}
+#, machine
+	Start your first download	Mulai unduhan pertama Anda
+#, machine
+	There are three ways to add one:	Ada tiga cara untuk menambahkannya:
+#, machine
+	Paste a link	Tempel tautan
+#, machine
+	Copy a file's address anywhere, then tap Add link. The address is pasted for you.	Salin alamat file dari mana saja, lalu ketuk Tambah tautan. Alamatnya langsung ditempelkan.
+#, machine
+	Share from another app	Bagikan dari aplikasi lain
+#, machine
+	In your browser, YouTube or any app, tap Share and choose Mister Download Manager.	Di browser, YouTube, atau aplikasi apa pun, ketuk Bagikan lalu pilih Mister Download Manager.
+#, machine
+	Browse and download	Jelajahi dan unduh
+#, machine
+	Open the built-in browser: the files and videos on a page are offered to download.	Buka browser bawaan: file dan video di halaman yang Anda buka langsung bisa diunduh.
+#, machine
+	Everything is downloaded	Semua sudah terunduh
+#, machine
+	Add a link to start another download.	Tambahkan tautan untuk memulai unduhan lain.
+#, machine
+	Free space	Ruang kosong
+#, machine
+	Next run	Jadwal berikutnya
+#, machine
+	Upload	Unggah
+#, machine
+	Mobile data	Data seluler
+#, machine
+	Wi-Fi	Wi-Fi
+#, machine
+	Offline	Offline
+#, machine
+	Not sharing	Tidak berbagi
+#, machine
+	Sharing now	Sedang berbagi
+#, machine
+	Free: {size}	Kosong: {size}
+#, machine
+	Paste link	Tempel tautan
+#, machine
+	Paused, waiting and failed downloads show here.	Unduhan yang dijeda, menunggu, dan gagal muncul di sini.
+#, machine
+	Tap to start it now	Ketuk untuk memulai sekarang
+#, machine
+	Tomorrow {time}	Besok {time}
+#, machine
+	{h} h {m} min	{h} j {m} mnt
+#, machine
+	{m} min	{m} mnt
+#, machine
+	{s} s	{s} dtk
+#, machine
+	Already in the download list	Sudah ada di daftar unduhan
+#, machine
+	The clipboard does not hold a valid download link.	Papan klip tidak berisi tautan unduhan yang valid.
+#, machine
+	The clipboard holds no text.	Papan klip tidak berisi teks.
+#, machine
+	That link leads to a web page, not the file.	Tautan itu mengarah ke halaman web, bukan ke file.
+#, machine
+	Open page	Buka halaman
+#, machine
+	Open settings	Buka pengaturan
+#, machine
+	Then resume the downloads that failed.	Lalu lanjutkan unduhan yang gagal.
+#, machine
+	Remove it from the list	Hapus dari daftar
+#, machine
+	Remove it and its files	Hapus beserta filenya
+#, machine
+	Start sharing	Mulai berbagi
+#, machine
+	Stop sharing	Berhenti berbagi
+#, machine
+	Torrent file	File torrent
+#, machine
+menu	Details...	Detail...
+#, machine
+menu	Preview	Pratinjau
+#, machine
+@plural	{n} download complete|{n} downloads complete	{n} unduhan selesai
+#, machine
+@plural	{n} waiting in a queue|{n} waiting in a queue	{n} menunggu di antrean

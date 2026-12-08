@@ -391,7 +391,7 @@ pub fn state_layer(c: Color32) -> Color32 {
 // ---- layout from the reading's start --------------------------------------------------------
 
 /// Whether the interface reads right to left.
-fn rtl() -> bool {
+pub(crate) fn rtl() -> bool {
     crate::i18n::rtl()
 }
 

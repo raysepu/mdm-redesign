@@ -2540,6 +2540,11 @@ msgstr "إقليم المحيط الهندي البريطاني"
 msgid "Browse"
 msgstr "استعراض"
 
+#. text in phone.rs
+#. the phone's empty list, a guide card's title: the third way to add a download
+msgid "Browse and download"
+msgstr ""
+
 #. text in phonesystem.rs
 #. the phone's first start: a way to download
 #, fuzzy
@@ -3423,6 +3428,11 @@ msgstr "تم النسخ. الصقها في MDM الآخر باستخدام لص�
 msgid "Copy"
 msgstr "نسخ"
 
+#. text in phone.rs
+#. the phone's empty list, under "Paste a link"
+msgid "Copy a file's address anywhere, then tap Add link. The address is pasted for you."
+msgstr ""
+
 #. text in phonesystem.rs
 #. the phone's first start: a way to download
 #, fuzzy
@@ -4294,6 +4304,11 @@ msgstr "تنزيل {kb} من Microsoft..."
 msgid "Downloading Microsoft's {kb}... {percent}%"
 msgstr "تنزيل {kb} من Microsoft... {percent}%"
 
+#. text in phone.rs
+#. the phone's list, a section's heading: the downloads running now
+msgid "Downloading now"
+msgstr ""
+
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -5023,6 +5038,7 @@ msgstr "إنهاء"
 
 #. item in the Categories tree in the main window; text in phone.rs; text in remote.rs
 #. adjective: the downloads that are complete
+#. the phone's list, a section's heading: the finished downloads
 #. remote control page (on a phone): tab: downloads finished
 msgid "Finished"
 msgstr "مكتمل"
@@ -5904,6 +5920,11 @@ msgstr "في قائمة الانتظار هذه ({n})"
 #, fuzzy
 msgid "In Windows Security, open Firewall & network protection → Allow an app through firewall → Change settings → Allow another app... → Browse, choose {program}, then Add, tick Private and Public, and OK."
 msgstr "في أمن Windows، افتح جدار الحماية وحماية الشبكة ← السماح لتطبيق عبر جدار الحماية ← تغيير الإعدادات ← السماح لتطبيق آخر... ← استعراض، واختر {program}، ثم إضافة، وحدد خاص وعام، ثم موافق."
+
+#. text in phone.rs
+#. the phone's empty list, under "Share from another app"
+msgid "In your browser, YouTube or any app, tap Share and choose Mister Download Manager."
+msgstr ""
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when an antivirus's HTTPS scanning may break MDM's secure connections; {program} = the antivirus
@@ -7764,6 +7785,11 @@ msgstr "يحتاج إلى تسجيل دخول"
 msgid "Needs a sign-in"
 msgstr "يتطلب تسجيل الدخول"
 
+#. text in phone.rs
+#. the phone's list, a section's heading: failed downloads, each waiting for a tap
+msgid "Needs attention"
+msgstr ""
+
 #. text in winupdate.rs
 #. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
 #, fuzzy
@@ -8076,7 +8102,7 @@ msgstr "لا توجد تنزيلات مطابقة للفلاتر"
 msgid "No downloads match “{query}”"
 msgstr "لا توجد تنزيلات تطابق «{query}»"
 
-#. message or event log entry in the main window; text in phone.rs
+#. message or event log entry in the main window
 #. title in the empty download list when there are no downloads at all
 msgid "No downloads yet"
 msgstr "لا توجد تنزيلات بعد"
@@ -8989,17 +9015,16 @@ msgstr "افتح Safari."
 msgid "Open settings"
 msgstr ""
 
-#. text in phone.rs
-#. the phone's empty list: a button that opens the app's browser
-#, fuzzy
-msgid "Open the browser"
-msgstr "فتح المستعرض"
-
 #. text in videophone.rs
 #. the phone's Download video page: opens the site in MDM's browser again, to sign in
 #, fuzzy
 msgid "Open the browser again"
 msgstr "فتح المستعرض مرة أخرى"
+
+#. text in phone.rs
+#. the phone's empty list, under "Browse and download"
+msgid "Open the built-in browser: the files and videos on a page are offered to download."
+msgstr ""
 
 #. text in phone.rs
 #. a finished download's own button in the phone's list; {name} its file's name
@@ -9267,6 +9292,11 @@ msgstr "كلمة المرور:"
 msgid "Paste"
 msgstr "لصق"
 
+#. text in phone.rs
+#. the phone's empty list, a guide card's title: the first way to add a download
+msgid "Paste a link"
+msgstr ""
+
 #. text in the Add torrent window
 #. "Look up" is the button that reads the torrent: use its translation
 msgid "Paste a magnet link or choose a .torrent file, then Look up."
@@ -9363,6 +9393,11 @@ msgstr "متوقف مؤقتا"
 #, fuzzy
 msgid "Paused (metered)"
 msgstr "متوقف (اتصال محدود)"
+
+#. text in phone.rs
+#. the phone's list, a section's heading: paused downloads and those waiting for their turn
+msgid "Paused and waiting"
+msgstr ""
 
 #. text in torrent downloads
 #. a finished torrent's sharing in its progress window: paused because the connection is metered (mobile data, a hotspot)
@@ -10730,10 +10765,9 @@ msgid "Share a link to it"
 msgstr "مشاركة رابط إليه"
 
 #. text in phone.rs
-#. the phone's empty list, under "No downloads yet"
-#, fuzzy
-msgid "Share a link to Mister Download Manager from any app, or copy it and tap Add link."
-msgstr "شارك رابطا لـ Mister Download Manager من أي تطبيق، أو انسخه وانقر على إضافة رابط."
+#. the phone's empty list, a guide card's title: the second way to add a download
+msgid "Share from another app"
+msgstr ""
 
 #. text in phonedl.rs; window title in sharelimits.rs; text in sharelimits.rs
 #. the phone's selection menu: the torrent's own share limits
@@ -11543,6 +11577,11 @@ msgstr "وقت البدء"
 #, fuzzy
 msgid "Start when the app starts"
 msgstr "البدء عند بدء التطبيق"
+
+#. text in phone.rs
+#. the phone's empty list: the guide's heading
+msgid "Start your first download"
+msgstr ""
 
 #. message or event log entry in the main window
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
@@ -13091,6 +13130,11 @@ msgstr "ثم انقل الأرشيفات إلى سلة المهملات"
 #, fuzzy
 msgid "Then resume the downloads that failed."
 msgstr "ثم تابع التنزيلات التي فشلت."
+
+#. text in phone.rs
+#. the phone's empty list: under the guide's heading
+msgid "There are three ways to add one:"
+msgstr ""
 
 #. text in categories.rs
 msgid "There is already a category with this name"
@@ -16112,6 +16156,11 @@ msgstr "{s} ث"
 #. {s} = seconds (keep the braces as they are)
 msgid "{s} sec"
 msgstr "{s} ثانية"
+
+#. text in phone.rs
+#. {time} = a time of day (keep the braces as they are)
+msgid "{time} left"
+msgstr ""
 
 #. text in a dialog box
 #. the title of another window of a kind while the first is open (several Download File Info windows, one per link): {title} the window's own title, {n} its number, "Download File Info (2)"

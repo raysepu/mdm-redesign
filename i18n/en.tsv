@@ -1142,6 +1142,9 @@
 #. text in a dialog box; text in the Link grabber window; button in the Link grabber window; button in the Options window
 #. verb: choose a folder
 	Browse	Browse
+#. text in phone.rs
+#. the phone's empty list, a guide card's title: the third way to add a download
+	Browse and download	Browse and download
 #. text in phonesystem.rs
 #. the phone's first start: a way to download
 	Browse with the built-in browser	Browse with the built-in browser
@@ -1630,6 +1633,9 @@
 	Copied. Paste them in the other MDM with Paste text.	Copied. Paste them in the other MDM with Paste text.
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesel.rs
 	Copy	Copy
+#. text in phone.rs
+#. the phone's empty list, under "Paste a link"
+	Copy a file's address anywhere, then tap Add link. The address is pasted for you.	Copy a file's address anywhere, then tap Add link. The address is pasted for you.
 #. text in phonesystem.rs
 #. the phone's first start: a way to download
 	Copy a link, tap Add link	Copy a link, tap Add link
@@ -2101,6 +2107,9 @@
 #. text in winupdate.rs
 #. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
 	Downloading Microsoft's {kb}... {percent}%	Downloading Microsoft's {kb}... {percent}%
+#. text in phone.rs
+#. the phone's list, a section's heading: the downloads running now
+	Downloading now	Downloading now
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -2504,6 +2513,7 @@
 	Finish	Finish
 #. item in the Categories tree in the main window; text in phone.rs; text in remote.rs
 #. adjective: the downloads that are complete
+#. the phone's list, a section's heading: the finished downloads
 #. remote control page (on a phone): tab: downloads finished
 	Finished	Finished
 #. message or event log entry in the main window
@@ -2985,6 +2995,9 @@
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Windows' own firewall; Windows Security, Firewall & network protection, Allow an app through firewall, Change settings, Allow another app, Browse, Add, Private, Public are Windows' own names (use Windows' own translations); {program} = MDM's program file
 	In Windows Security, open Firewall & network protection → Allow an app through firewall → Change settings → Allow another app... → Browse, choose {program}, then Add, tick Private and Public, and OK.	In Windows Security, open Firewall & network protection → Allow an app through firewall → Change settings → Allow another app... → Browse, choose {program}, then Add, tick Private and Public, and OK.
+#. text in phone.rs
+#. the phone's empty list, under "Share from another app"
+	In your browser, YouTube or any app, tap Share and choose Mister Download Manager.	In your browser, YouTube or any app, tap Share and choose Mister Download Manager.
 #. text in netcheck.rs
 #. the network notice's steps (#2545) when an antivirus's HTTPS scanning may break MDM's secure connections; {program} = the antivirus
 	In {program}, add MDM ({program_file}) to the exceptions of its web or HTTPS scanning.	In {program}, add MDM ({program_file}) to the exceptions of its web or HTTPS scanning.
@@ -4003,6 +4016,9 @@
 #. text in the Link grabber window
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 	Needs a sign-in	Needs a sign-in
+#. text in phone.rs
+#. the phone's list, a section's heading: failed downloads, each waiting for a tap
+	Needs attention	Needs attention
 #. text in winupdate.rs
 #. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
 	Needs Microsoft's update {kb} first	Needs Microsoft's update {kb} first
@@ -4170,7 +4186,7 @@
 #. text in phone.rs
 #. the phone's list while searching finds nothing; {query} = what was typed
 	No downloads match “{query}”	No downloads match “{query}”
-#. message or event log entry in the main window; text in phone.rs
+#. message or event log entry in the main window
 #. title in the empty download list when there are no downloads at all
 	No downloads yet	No downloads yet
 #. message or event log entry in the main window
@@ -4655,12 +4671,12 @@
 #. text in phonesystem.rs
 #. the phone's dialog's button: opens Android's "Alarms & reminders" setting for MDM
 	Open settings	Open settings
-#. text in phone.rs
-#. the phone's empty list: a button that opens the app's browser
-	Open the browser	Open the browser
 #. text in videophone.rs
 #. the phone's Download video page: opens the site in MDM's browser again, to sign in
 	Open the browser again	Open the browser again
+#. text in phone.rs
+#. the phone's empty list, under "Browse and download"
+	Open the built-in browser: the files and videos on a page are offered to download.	Open the built-in browser: the files and videos on a page are offered to download.
 #. text in phone.rs
 #. a finished download's own button in the phone's list; {name} its file's name
 #. {name} = a file name (keep the braces as they are)
@@ -4806,6 +4822,9 @@
 #. text in a dialog box; text in phonesel.rs
 #. verb: a button that puts the clipboard's text in the box beside it
 	Paste	Paste
+#. text in phone.rs
+#. the phone's empty list, a guide card's title: the first way to add a download
+	Paste a link	Paste a link
 #. text in the Add torrent window
 #. "Look up" is the button that reads the torrent: use its translation
 	Paste a magnet link or choose a .torrent file, then Look up.	Paste a magnet link or choose a .torrent file, then Look up.
@@ -4861,6 +4880,9 @@
 #. text in torrent downloads
 #. a finished torrent's status in the list: its sharing (uploading to others) is paused because the internet connection is metered (mobile data, a hotspot). Very short, about 16 letters: the Status column is narrow and cuts longer text
 	Paused (metered)	Paused (metered)
+#. text in phone.rs
+#. the phone's list, a section's heading: paused downloads and those waiting for their turn
+	Paused and waiting	Paused and waiting
 #. text in torrent downloads
 #. a finished torrent's sharing in its progress window: paused because the connection is metered (mobile data, a hotspot)
 	Paused while the connection is metered	Paused while the connection is metered
@@ -5617,8 +5639,8 @@
 #. the phone's first start: a way to download
 	Share a link to it	Share a link to it
 #. text in phone.rs
-#. the phone's empty list, under "No downloads yet"
-	Share a link to Mister Download Manager from any app, or copy it and tap Add link.	Share a link to Mister Download Manager from any app, or copy it and tap Add link.
+#. the phone's empty list, a guide card's title: the second way to add a download
+	Share from another app	Share from another app
 #. text in phonedl.rs; window title in sharelimits.rs; text in sharelimits.rs
 #. the phone's selection menu: the torrent's own share limits
 #. Share limits window title (a torrent's own limits for sharing it once finished)
@@ -6056,6 +6078,9 @@
 #. text in phonesystem.rs
 #. the phone's queue page: a switch: the queue starts when the app starts
 	Start when the app starts	Start when the app starts
+#. text in phone.rs
+#. the phone's empty list: the guide's heading
+	Start your first download	Start your first download
 #. message or event log entry in the main window
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
 	Start {queue}	Start {queue}
@@ -6900,6 +6925,9 @@
 #. text in netcheck.rs
 #. the network notice's last line (#2545): the downloads that failed can be resumed once the cause is fixed
 	Then resume the downloads that failed.	Then resume the downloads that failed.
+#. text in phone.rs
+#. the phone's empty list: under the guide's heading
+	There are three ways to add one:	There are three ways to add one:
 #. text in categories.rs
 	There is already a category with this name	There is already a category with this name
 #. text in the Scheduler window
@@ -8567,6 +8595,9 @@
 #. text in the download list (sizes, speeds, status)
 #. {s} = seconds (keep the braces as they are)
 	{s} sec	{s} sec
+#. text in phone.rs
+#. {time} = a time of day (keep the braces as they are)
+	{time} left	{time} left
 #. text in a dialog box
 #. the title of another window of a kind while the first is open (several Download File Info windows, one per link): {title} the window's own title, {n} its number, "Download File Info (2)"
 #. {n} = a number (keep the braces as they are)
