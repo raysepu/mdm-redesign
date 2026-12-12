@@ -46,7 +46,12 @@ pub fn is_video_page(url: &Url) -> bool {
         "clips.twitch.tv" => segs.len() == 1,
         "tiktok.com" => matches!(segs.as_slice(), [_, "video", _]),
         "x.com" | "twitter.com" => matches!(segs.as_slice(), [_, "status", _, ..]),
-        "instagram.com" => matches!(segs.as_slice(), ["reel" | "reels" | "p" | "tv", _, ..]),
+        // `share/<id>` is what the Instagram app's Share → Copy link gives now: it redirects to
+        // the post's `/reel/` or `/p/` page, which yt-dlp follows by itself.
+        "instagram.com" => matches!(
+            segs.as_slice(),
+            ["reel" | "reels" | "p" | "tv" | "share", _, ..]
+        ),
         "facebook.com" => {
             (path == "/watch" || path == "/watch/") && query("v")
                 || matches!(segs.as_slice(), [_, "videos", ..] | ["reel", _, ..])
@@ -212,6 +217,8 @@ mod tests {
         ));
         assert!(page("https://x.com/someone/status/1800000000000000000"));
         assert!(page("https://www.instagram.com/reel/Cabc123/"));
+        assert!(page("https://www.instagram.com/share/BAahiHV9KJ"));
+        assert!(page("https://www.instagram.com/share/reel/BAahiHV9KJ"));
         assert!(page(
             "https://www.reddit.com/r/videos/comments/abc123/title/"
         ));
